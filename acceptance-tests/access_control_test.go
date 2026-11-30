@@ -40,6 +40,13 @@ var _ = Describe("Access Control", func() {
   value: ((cidr_blocklist_tcp))
 `
 
+	opsfileBlockedHostnames := `---
+# Enable hostname blocklist
+- type: replace
+  path: /instance_groups/name=haproxy/jobs/name=haproxy/properties/ha_proxy/blocked_hostnames?
+  value: ((blocked_hostnames))
+`
+
 	It("Allows IPs in whitelisted CIDRS", func() {
 		haproxyBackendPort := 12000
 
@@ -177,5 +184,38 @@ var _ = Describe("Access Control", func() {
 		// Send a request with a Proxy Protocol header advertising a source IP outside the blocked CIDR.
 		err = performProxyProtocolRequestWithSourceIP(haproxyInfo.PublicIP, 80, "/", "192.168.1.1")
 		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("Rejects requests with a blocked hostname and allows requests with a non-blocked hostname", func() {
+		haproxyBackendPort := 12000
+
+		haproxyInfo, _ := deployHAProxy(baseManifestVars{
+			haproxyBackendPort:    haproxyBackendPort,
+			haproxyBackendServers: []string{"127.0.0.1"},
+			deploymentName:        deploymentNameForTestNode(),
+		}, []string{opsfileBlockedHostnames}, map[string]interface{}{
+			"blocked_hostnames": []string{"blocked.example.com"},
+		}, true)
+
+		closeLocalServer, localPort := startDefaultTestServer()
+		defer closeLocalServer()
+
+		closeBackendTunnel := setupTunnelFromHaproxyToTestServer(haproxyInfo, haproxyBackendPort, localPort)
+		defer closeBackendTunnel()
+
+		By("Denying requests with a blocked Host header")
+		req, err := http.NewRequest("GET", fmt.Sprintf("http://%s", haproxyInfo.PublicIP), nil)
+		Expect(err).NotTo(HaveOccurred())
+		req.Host = "blocked.example.com"
+		resp, err := http.DefaultClient.Do(req)
+		Expect(err).NotTo(HaveOccurred())
+		defer resp.Body.Close()
+		Expect(resp.StatusCode).To(Equal(http.StatusForbidden))
+
+		By("Allowing requests with a non-blocked Host header")
+		req, err = http.NewRequest("GET", fmt.Sprintf("http://%s", haproxyInfo.PublicIP), nil)
+		Expect(err).NotTo(HaveOccurred())
+		req.Host = "allowed.example.com"
+		expectTestServer200(http.DefaultClient.Do(req))
 	})
 })
