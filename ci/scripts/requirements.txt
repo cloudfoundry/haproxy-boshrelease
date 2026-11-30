@@ -1,6 +1,6 @@
 beautifulsoup4==4.15.0
 gitpython==3.2.1
-packaging==26.3
+packaging==26.4
 pygithub==2.10.0
 pyyaml==6.0.4
 requests==2.34.2
