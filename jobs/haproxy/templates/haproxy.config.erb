@@ -506,6 +506,10 @@ frontend http-in
     http-request deny if <%= acl_names %>
     <%- end -%>
   <%- end -%>
+  <%- if_p("ha_proxy.blocked_hostnames") do -%>
+    acl blocked_host hdr(host) -i -f /var/vcap/jobs/haproxy/config/blocked_hostnames.txt
+    http-request deny status 403 if blocked_host
+  <%- end -%>
   <%- if_p("ha_proxy.strip_headers") do |headers| -%>
     <%- headers.each do |header| -%>
      http-request del-header <%= header.gsub(/(?!:\\)( )/, '\ ') %>
@@ -882,6 +886,10 @@ frontend wss-in
     http-request set-var-fmt(txn.block_reason) "blocked by custom acl(s) <%= acl_names %>" if <%= acl_names %>
     http-request deny if <%= acl_names %>
     <%- end -%>
+  <%- end -%>
+  <%- if_p("ha_proxy.blocked_hostnames") do -%>
+    acl blocked_host hdr(host) -i -f /var/vcap/jobs/haproxy/config/blocked_hostnames.txt
+    http-request deny status 403 if blocked_host
   <%- end -%>
   <%- if_p("ha_proxy.strip_headers") do |headers| -%>
     <%- headers.each do |header| -%>

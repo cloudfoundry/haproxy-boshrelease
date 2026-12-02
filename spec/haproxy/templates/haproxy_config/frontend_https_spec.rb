@@ -498,6 +498,28 @@ describe 'config/haproxy.config HTTPS frontend' do
     end
   end
 
+  context 'when ha_proxy.blocked_hostnames are provided' do
+    let(:properties) do
+      default_properties.merge({
+        'blocked_hostnames' => ['evil.example.com', 'malicious.example.org']
+      })
+    end
+
+    it 'adds the blocked_host acl referencing the blocked_hostnames.txt file' do
+      expect(frontend_https).to include('acl blocked_host hdr(host) -i -f /var/vcap/jobs/haproxy/config/blocked_hostnames.txt')
+    end
+
+    it 'denies requests matching blocked_host with 403' do
+      expect(frontend_https).to include('http-request deny status 403 if blocked_host')
+    end
+  end
+
+  context 'when ha_proxy.blocked_hostnames is not provided' do
+    it 'does not add the blocked_host acl' do
+      expect(frontend_https).not_to include('blocked_host')
+    end
+  end
+
   context 'when ha_proxy.http_request_deny_conditions are provided' do
     let(:properties) do
       default_properties.merge({

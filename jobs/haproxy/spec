@@ -28,6 +28,7 @@ templates:
   client-revocation-list.erb:   config/client-revocation-list.pem
   blacklist_cidrs.txt.erb:      config/blacklist_cidrs.txt
   blocklist_cidrs_tcp.txt.erb:  config/blocklist_cidrs_tcp.txt
+  blocked_hostnames.txt.erb:    config/blocked_hostnames.txt
   whitelist_cidrs.txt.erb:      config/whitelist_cidrs.txt
   expect_proxy_cidrs.txt.erb:   config/expect_proxy_cidrs.txt
   trusted_domain_cidrs.txt.erb: config/trusted_domain_cidrs.txt
@@ -600,6 +601,14 @@ properties:
   ha_proxy.v4v6:
     description: "Boolean, disabled by default. Enables binding to all IPv4 and IPv6 interfaces. Only applies if `ha_proxy.binding_ip` is set to `::`."
     default: false
+
+  ha_proxy.blocked_hostnames:
+    description: "List of hostnames to block for http(s). Requests whose Host header exactly matches an entry are denied with HTTP 403. Entries are matched case-insensitively."
+    default: ~
+    example:
+      blocked_hostnames:
+      - evil.example.com
+      - malicious.example.org
 
   ha_proxy.cidr_blacklist:
     description: "List of CIDRs to block for http(s). Format is string array of CIDRs or single string of base64 encoded gzip."
