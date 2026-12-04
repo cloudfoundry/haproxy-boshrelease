@@ -40,6 +40,16 @@ var _ = Describe("Access Control", func() {
   value: ((cidr_blocklist_tcp))
 `
 
+	opsfilePlatformDomains := `---
+# Restrict platform domains to the trusted CIDRs
+- type: replace
+  path: /instance_groups/name=haproxy/jobs/name=haproxy/properties/ha_proxy/platform_domains?
+  value: ((platform_domains))
+- type: replace
+  path: /instance_groups/name=haproxy/jobs/name=haproxy/properties/ha_proxy/trusted_domain_cidrs?
+  value: 127.0.0.1/32
+`
+
 	It("Allows IPs in whitelisted CIDRS", func() {
 		haproxyBackendPort := 12000
 
@@ -177,5 +187,46 @@ var _ = Describe("Access Control", func() {
 		// Send a request with a Proxy Protocol header advertising a source IP outside the blocked CIDR.
 		err = performProxyProtocolRequestWithSourceIP(haproxyInfo.PublicIP, 80, "/", "192.168.1.1")
 		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("Restricts platform domains to trusted sources without restricting other hostnames", func() {
+		haproxyBackendPort := 12000
+
+		haproxyInfo, _ := deployHAProxy(baseManifestVars{
+			haproxyBackendPort:    haproxyBackendPort,
+			haproxyBackendServers: []string{"127.0.0.1"},
+			deploymentName:        deploymentNameForTestNode(),
+		}, []string{opsfilePlatformDomains}, map[string]interface{}{
+			"platform_domains": []string{"platform.example.com"},
+		}, true)
+
+		closeLocalServer, localPort := startDefaultTestServer()
+		defer closeLocalServer()
+
+		closeBackendTunnel := setupTunnelFromHaproxyToTestServer(haproxyInfo, haproxyBackendPort, localPort)
+		defer closeBackendTunnel()
+
+		By("Denying untrusted sources access to a platform domain")
+		req, err := http.NewRequest("GET", fmt.Sprintf("http://%s", haproxyInfo.PublicIP), nil)
+		Expect(err).NotTo(HaveOccurred())
+		req.Host = "PLATFORM.EXAMPLE.COM:80"
+		resp, err := http.DefaultClient.Do(req)
+		Expect(err).NotTo(HaveOccurred())
+		defer resp.Body.Close()
+		Expect(resp.StatusCode).To(Equal(http.StatusForbidden))
+
+		By("Allowing untrusted sources access to other hostnames")
+		req, err = http.NewRequest("GET", fmt.Sprintf("http://%s", haproxyInfo.PublicIP), nil)
+		Expect(err).NotTo(HaveOccurred())
+		req.Host = "allowed.example.com"
+		expectTestServer200(http.DefaultClient.Do(req))
+
+		By("Allowing trusted sources access to a platform domain")
+		closeFrontendTunnel := setupTunnelFromLocalMachineToHAProxy(haproxyInfo, 11000, 80)
+		defer closeFrontendTunnel()
+		req, err = http.NewRequest("GET", "http://127.0.0.1:11000", nil)
+		Expect(err).NotTo(HaveOccurred())
+		req.Host = "platform.example.com"
+		expectTestServer200(http.DefaultClient.Do(req))
 	})
 })

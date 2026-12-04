@@ -524,8 +524,15 @@ frontend http-in
   <%- if_p("ha_proxy.true_client_ip_header") do |header| -%>
     http-request set-header <%= header %> %[src]
   <%- end -%>
-  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 || p("ha_proxy.platform_domains").size > 0 -%>
     acl private src -f /var/vcap/jobs/haproxy/config/trusted_domain_cidrs.txt
+  <%- end -%>
+  <%- if p("ha_proxy.platform_domains").size > 0 -%>
+    acl platform_domain hdr(host),host_only -i <%= p("ha_proxy.platform_domains").join(' ') %>
+    http-request set-var-fmt(txn.block_reason) "blocked: not trusted for platform domain" if platform_domain !private
+    http-request deny status 403 if platform_domain !private
+  <%- end -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
     <%- p("ha_proxy.internal_only_domains").each do |domain| -%>
     acl internal hdr(Host) -m sub <%= domain %>
     <%- end -%>
@@ -727,8 +734,15 @@ frontend https-in
     http-request set-header <%= header %> %[src] unless true_client_ip_found route_service_request
     <%- end -%>
   <%- end -%>
-  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 || p("ha_proxy.platform_domains").size > 0 -%>
     acl private src -f /var/vcap/jobs/haproxy/config/trusted_domain_cidrs.txt
+  <%- end -%>
+  <%- if p("ha_proxy.platform_domains").size > 0 -%>
+    acl platform_domain hdr(host),host_only -i <%= p("ha_proxy.platform_domains").join(' ') %>
+    http-request set-var-fmt(txn.block_reason) "blocked: not trusted for platform domain" if platform_domain !private
+    http-request deny status 403 if platform_domain !private
+  <%- end -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
     <%- p("ha_proxy.internal_only_domains").each do |domain| -%>
     acl internal hdr(Host) -m sub <%= domain %>
     <%- end -%>
@@ -898,8 +912,15 @@ frontend wss-in
     http-response add-header <%= rsp_header.gsub(/(?!:\\)( )/, '\ ') %> "<%= value.to_s.gsub(/(?!:\\) /, '\ ') %>"
     <%- end -%>
   <%- end -%>
-  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 || p("ha_proxy.platform_domains").size > 0 -%>
     acl private src -f /var/vcap/jobs/haproxy/config/trusted_domain_cidrs.txt
+  <%- end -%>
+  <%- if p("ha_proxy.platform_domains").size > 0 -%>
+    acl platform_domain hdr(host),host_only -i <%= p("ha_proxy.platform_domains").join(' ') %>
+    http-request set-var-fmt(txn.block_reason) "blocked: not trusted for platform domain" if platform_domain !private
+    http-request deny status 403 if platform_domain !private
+  <%- end -%>
+  <%- if p("ha_proxy.internal_only_domains").size > 0 -%>
     <%- p("ha_proxy.internal_only_domains").each do |domain| -%>
     acl internal hdr(Host) -m sub <%= domain %>
     <%- end -%>
