@@ -278,6 +278,11 @@ properties:
   ha_proxy.disable_tls_tickets:
     default: true
     description: "Improve (Perfect) Forward Secrecy by disabling TLS tickets."
+  ha_proxy.disable_tls_session_resumption:
+    default: false
+    description: |
+      Disable frontend TLS session resumption. Takes precedence over disable_tls_tickets for
+      frontend connections only; backend TLS options remain unchanged.
   ha_proxy.ssl_min_ver:
     example: "TLSv1.2"
     description: |
