@@ -270,6 +270,56 @@ describe 'config/haproxy.config global and default options' do
     end
   end
 
+  context 'when frontend TLS session resumption is disabled' do
+    let(:properties) do
+      {
+        'disable_tls_session_resumption' => true,
+        'disable_tls_tickets' => false
+      }
+    end
+
+    it 'disables frontend tickets and the session cache without changing backend options' do
+      expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
+      expect(global).to include('tune.ssl.cachesize 0')
+      expect(global).to include('ssl-default-server-options no-sslv3')
+      expect(global).not_to include('ssl-default-server-options no-sslv3 no-tls-tickets')
+    end
+
+    context 'with the legacy ticket option enabled' do
+      let(:properties) { { 'disable_tls_session_resumption' => true, 'disable_tls_tickets' => true } }
+
+      it 'preserves backend options and emits each frontend control once' do
+        expect(global).to include('ssl-default-server-options no-sslv3 no-tls-tickets')
+        expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
+        expect(global).not_to include('ssl-default-bind-options no-sslv3 no-tls-tickets no-tls-tickets')
+        expect(global.count('tune.ssl.cachesize 0')).to eq(1)
+      end
+    end
+  end
+
+  [nil, false].each do |value|
+    context "when disable_tls_session_resumption is #{value.inspect}" do
+      let(:properties) do
+        options = { 'disable_tls_tickets' => false }
+        options['disable_tls_session_resumption'] = value unless value.nil?
+        options
+      end
+
+      it 'preserves resumption defaults' do
+        expect(global).to include('ssl-default-bind-options no-sslv3')
+        expect(global).not_to include('tune.ssl.cachesize 0')
+      end
+    end
+  end
+
+  context 'when disable_tls_session_resumption is not a boolean' do
+    let(:properties) { { 'disable_tls_session_resumption' => 'false' } }
+
+    it 'rejects the ambiguous configuration' do
+      expect { template.render({ 'ha_proxy' => properties }) }.to raise_error(/must be a boolean/)
+    end
+  end
+
   context 'when ha_proxy.ssl_ciphers is provided' do
     let(:properties) do
       {

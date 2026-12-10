@@ -73,6 +73,14 @@ end
 if p("ha_proxy.disable_tls_tickets")
   ssl_flags = "#{ssl_flags} no-tls-tickets"
 end
+disable_tls_session_resumption = p("ha_proxy.disable_tls_session_resumption")
+unless [true, false].include?(disable_tls_session_resumption)
+  raise "ha_proxy.disable_tls_session_resumption must be a boolean"
+end
+ssl_bind_flags = ssl_flags
+if disable_tls_session_resumption && !p("ha_proxy.disable_tls_tickets")
+  ssl_bind_flags = "#{ssl_bind_flags} no-tls-tickets"
+end
 # }}}
 # TLS Bind Options {{{
 mutual_tls_enabled = p("ha_proxy.client_cert")
@@ -324,13 +332,16 @@ global
     lua-load-per-thread <%= script %>
   <%- end -%>
     tune.ssl.default-dh-param <%= p("ha_proxy.default_dh_param") %>
+  <%- if disable_tls_session_resumption -%>
+    tune.ssl.cachesize 0
+  <%- end -%>
     tune.bufsize <%= p("ha_proxy.buffer_size_bytes") %>
   <%- if_p("ha_proxy.max_rewrite") do -%>
     tune.maxrewrite <%= p("ha_proxy.max_rewrite") %>
   <%- end -%>
     stats socket /var/vcap/sys/run/haproxy/stats.sock mode 600 expose-fd listeners level admin
     stats timeout 2m
-    ssl-default-bind-options <%= ssl_flags %>
+    ssl-default-bind-options <%= ssl_bind_flags %>
     ssl-default-bind-ciphers <%= p("ha_proxy.ssl_ciphers") %>
   <%- if_p("ha_proxy.ssl_ciphersuites") do -%>
     ssl-default-bind-ciphersuites <%= p("ha_proxy.ssl_ciphersuites") %>
