@@ -5,7 +5,8 @@ dependencies:
 - aws-lc-fips
 files:
 - haproxy/haproxy-*.tar.gz
-- haproxy-patches/*.patch
+- haproxy-patches/disable-rfc-6455-compliance.patch
+- haproxy-patches/organization-identifier.patch
 - haproxy-versions.sh
 - apply-patches.sh
 - build-haproxy.sh
