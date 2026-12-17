@@ -336,13 +336,15 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 		return nil, nil, err
 	}
 
+	var oidOrganizationIdentifier = asn1.ObjectIdentifier{2, 5, 4, 97}
+
 	caTemplate := x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject: pkix.Name{
 			Organization: []string{"Pete's Café"},
 			Country:      []string{"Palau"},
 			ExtraNames: []pkix.AttributeTypeAndValue{
-				{Type: asn1.ObjectIdentifier{2, 5, 4, 97}, Value: "CA-123"},
+				{Type: oidOrganizationIdentifier, Value: "CA-123"},
 			},
 		},
 		NotBefore:             time.Now(),
@@ -359,7 +361,7 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 			Country:      []string{"Vatican City"},
 			CommonName:   "haproxy.client",
 			ExtraNames: []pkix.AttributeTypeAndValue{
-				{Type: asn1.ObjectIdentifier{2, 5, 4, 97}, Value: "CLIENT-123"},
+				{Type: oidOrganizationIdentifier, Value: "CLIENT-123"},
 			},
 		},
 		NotBefore:             time.Now(),
@@ -404,17 +406,17 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 	}
 
 	return &Certificate{
-		X509Cert:      ca,
-		CertPEM:       string(caPEMBytes),
-		PrivateKey:    caKeyPair,
-		PrivateKeyPEM: string(caKeyPEMBytes),
-	}, &Certificate{
-		X509Cert:      cert,
-		CertPEM:       string(certPEMBytes),
-		PrivateKey:    certKeyPair,
-		PrivateKeyPEM: string(certKeyPEMBytes),
-		TLSCert:       clientTLSCert,
-	}, nil
+			X509Cert:      ca,
+			CertPEM:       string(caPEMBytes),
+			PrivateKey:    caKeyPair,
+			PrivateKeyPEM: string(caKeyPEMBytes),
+		}, &Certificate{
+			X509Cert:      cert,
+			CertPEM:       string(certPEMBytes),
+			PrivateKey:    certKeyPair,
+			PrivateKeyPEM: string(certKeyPEMBytes),
+			TLSCert:       clientTLSCert,
+		}, nil
 }
 
 func pemEncodeCert(derBytes []byte) ([]byte, error) {
