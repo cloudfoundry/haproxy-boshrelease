@@ -6,10 +6,10 @@ haproxy/cmake-4.5.1-linux-x86_64.tar.gz:
   size: 67009694
   object_id: 32c99985-3570-4d87-6f0f-0523eaa523ad
   sha: sha256:83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d
-haproxy/golang-1.27.4.tar.gz:
-  size: 70680823
-  object_id: d59bf7ec-4cfa-4d58-582a-aba0eded0224
-  sha: sha256:7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+haproxy/golang-1.27.5.tar.gz:
+  size: 70771336
+  object_id: b7d58cfb-4d2f-4f9d-4c46-ec28fb19e812
+  sha: sha256:174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 haproxy/haproxy-3.2.28.tar.gz:
   size: 5249563
   object_id: 25ca9f1f-41a1-4e94-5e33-2174dc8b9e56
