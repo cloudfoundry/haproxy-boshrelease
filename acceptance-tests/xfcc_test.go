@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/base64"
 	"encoding/pem"
 	"fmt"
@@ -303,10 +304,10 @@ func checkXFCCHeadersMatchCert(expectedCert *x509.Certificate, headers http.Head
 
 	Expect(*actualCert).To(Equal(*expectedCert))
 
-	Expect(base64Decode(headers.Get("X-SSL-Client-Subject-Dn"))).To(Equal("/C=Vatican City/O=Víkî's Vergnügungspark/CN=haproxy.client"))
+	Expect(base64Decode(headers.Get("X-SSL-Client-Subject-Dn"))).To(Equal("/C=Vatican City/O=Víkî's Vergnügungspark/CN=haproxy.client/organizationIdentifier=CLIENT-123"))
 	Expect(base64Decode(headers.Get("X-SSL-Client-Subject-CN"))).To(Equal("haproxy.client"))
-	Expect(base64Decode(headers.Get("X-SSL-Client-Issuer-Dn"))).To(Equal("/C=Palau/O=Pete's Café"))
-	Expect(base64Decode(headers.Get("X-SSL-Client-Root-CA-DN"))).To(Equal("/C=Palau/O=Pete's Café"))
+	Expect(base64Decode(headers.Get("X-SSL-Client-Issuer-Dn"))).To(Equal("/C=Palau/O=Pete's Café/organizationIdentifier=CA-123"))
+	Expect(base64Decode(headers.Get("X-SSL-Client-Root-CA-DN"))).To(Equal("/C=Palau/O=Pete's Café/organizationIdentifier=CA-123"))
 	Expect(headers.Get("X-SSL-Client-Notbefore")).To(Equal(expectedCert.NotBefore.UTC().Format("060102150405Z"))) //YYMMDDhhmmss[Z]
 	Expect(headers.Get("X-SSL-Client-Notafter")).To(Equal(expectedCert.NotAfter.UTC().Format("060102150405Z")))   //YYMMDDhhmmss[Z]
 
@@ -335,11 +336,16 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 		return nil, nil, err
 	}
 
+	var oidOrganizationIdentifier = asn1.ObjectIdentifier{2, 5, 4, 97}
+
 	caTemplate := x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject: pkix.Name{
 			Organization: []string{"Pete's Café"},
 			Country:      []string{"Palau"},
+			ExtraNames: []pkix.AttributeTypeAndValue{
+				{Type: oidOrganizationIdentifier, Value: "CA-123"},
+			},
 		},
 		NotBefore:             time.Now(),
 		NotAfter:              time.Now().Add(time.Hour * 24 * 30),
@@ -354,6 +360,9 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 			Organization: []string{"Víkî's Vergnügungspark"},
 			Country:      []string{"Vatican City"},
 			CommonName:   "haproxy.client",
+			ExtraNames: []pkix.AttributeTypeAndValue{
+				{Type: oidOrganizationIdentifier, Value: "CLIENT-123"},
+			},
 		},
 		NotBefore:             time.Now(),
 		NotAfter:              time.Now().Add(time.Hour * 24 * 30),
@@ -397,17 +406,17 @@ func generateClientCerts() (*Certificate, *Certificate, error) {
 	}
 
 	return &Certificate{
-		X509Cert:      ca,
-		CertPEM:       string(caPEMBytes),
-		PrivateKey:    caKeyPair,
-		PrivateKeyPEM: string(caKeyPEMBytes),
-	}, &Certificate{
-		X509Cert:      cert,
-		CertPEM:       string(certPEMBytes),
-		PrivateKey:    certKeyPair,
-		PrivateKeyPEM: string(certKeyPEMBytes),
-		TLSCert:       clientTLSCert,
-	}, nil
+			X509Cert:      ca,
+			CertPEM:       string(caPEMBytes),
+			PrivateKey:    caKeyPair,
+			PrivateKeyPEM: string(caKeyPEMBytes),
+		}, &Certificate{
+			X509Cert:      cert,
+			CertPEM:       string(certPEMBytes),
+			PrivateKey:    certKeyPair,
+			PrivateKeyPEM: string(certKeyPEMBytes),
+			TLSCert:       clientTLSCert,
+		}, nil
 }
 
 func pemEncodeCert(derBytes []byte) ([]byte, error) {
