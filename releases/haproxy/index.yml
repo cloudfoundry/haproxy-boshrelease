@@ -85,6 +85,8 @@ builds:
     version: 11.4.2
   65e27428-15dc-49f1-53a0-e00547ec9331:
     version: 11.11.0
+  6721c7cd-0303-42db-52fb-80d4b0bbfe17:
+    version: 17.3.0+3.2.28
   67641731-8395-4522-827d-0699dc8e7a1e:
     version: "4"
   678db2df-6efc-4281-bd7e-9ad1527c0043:
