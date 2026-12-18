@@ -578,12 +578,30 @@ properties:
   ha_proxy.dns_hold:
     description: "DNS Hold time"
     default: 10s
+  ha_proxy.dns_hold_other:
+    description: "Time to retain a DNS response status other than valid, refused, NXDOMAIN, or timeout"
+    default: 30s
+  ha_proxy.dns_hold_refused:
+    description: "Time to retain a refused DNS response status"
+    default: 30s
+  ha_proxy.dns_hold_nx:
+    description: "Time to retain an NXDOMAIN (nonexistent domain) DNS response status"
+    default: 30s
+  ha_proxy.dns_hold_timeout:
+    description: "Time to retain a DNS timeout status"
+    default: 30s
+  ha_proxy.dns_hold_obsolete:
+    description: "Time to retain obsolete DNS records before removing them"
+    default: 30s
   ha_proxy.resolve_retry_timeout:
     description: "Timeouts related to resolver name resolution"
     default: 1s
   ha_proxy.resolve_retries:
     description: "Number of dns queries to send to resolve a server name before giving up"
     default: 3
+  ha_proxy.resolve_accepted_payload_size:
+    description: "Size of a DNS answer allowed (in bytes)"
+    default: 512
   ha_proxy.accept_proxy:
     description: "Turned off by default. Enforces the use of the PROXY protocol for all incoming connections to all frontends, with the exception of local requests to the health check endpoint, since Monit does not support PROXY protocol. When enabled, standard TCP connections to these ports no longer work."
     default: false
@@ -831,7 +849,23 @@ properties:
   ha_proxy.always_allow_body_http10:
     description: Always allow a body to be sent when using HTTP/1.0. By default HAProxy denies GET/HEAD/DELETE requests with a body when using HTTP/1.0 due to potential request smuggling attacks. See https://github.com/haproxy/haproxy/commit/e136bd12a32970bc90d862d5fe09ea1952b62974
     default: false
-
+  ha_proxy.backend_server_template.enabled:
+    description: If true, discover HTTP backend servers through DNS using HAProxy's `server-template` directive instead of the `http_backend` BOSH link.
+    default: false
+  ha_proxy.backend_server_template.templates:
+    description: |
+      List of server templates used to discover HTTP backend servers through DNS.
+      Each entry requires a nonempty `prefix` for server names and a fully qualified
+      domain name (`fqdn`) to resolve. Prefixes must be unique within this list and
+      use only characters supported in HAProxy server names. Required when
+      `ha_proxy.backend_server_template.enabled` is true.
+    example:
+      - prefix: az1-node
+        fqdn: node.az1.example.com
+      - prefix: az2-node
+        fqdn: node.az2.example.com
+  ha_proxy.backend_server_template.count:
+    description: Number of server slots to initialize per template. Server names consist of the template's prefix, a hyphen, and a number from 1 to this value.
   ha_proxy.requests_rate_limit.requests:
     description: How many requests are allowed in the given time window from one IP address. See docs/rate_limiting.md
   ha_proxy.requests_rate_limit.window_size:
