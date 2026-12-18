@@ -554,7 +554,6 @@ describe 'config/haproxy.config backend http-routers' do
       end
     end
 
-
     context 'when ha_proxy.backend_crt is provided' do
       let(:properties) do
         super().merge({
@@ -838,5 +837,4 @@ describe 'config/haproxy.config backend http-routers' do
       end
     end
   end
-
 end
