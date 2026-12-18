@@ -180,7 +180,7 @@ describe 'config/haproxy.config global and default options' do
     end
   end
 
-  context 'when ha_proxy.ssl_min_ver and ha_proxy.ssl_max_ver are provided, session resumption is disabled by default' do
+  context 'when ha_proxy.ssl_min_ver and ha_proxy.ssl_max_ver are provided, TLS tickets are disabled by default' do
     let(:properties) do
       {
         'ssl_min_ver' => 'TLSv1.2',
@@ -310,17 +310,29 @@ describe 'config/haproxy.config global and default options' do
     end
   end
 
-  it 'disables frontend and backend tickets and the frontend session cache by default' do
+  it 'disables frontend and backend tickets without disabling the session cache by default' do
     expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
     expect(global).to include('ssl-default-server-options no-sslv3 no-tls-tickets')
-    expect(global.count('tune.ssl.cachesize 0')).to eq(1)
+    expect(global).not_to include('tune.ssl.cachesize 0')
   end
 
-  context 'when the legacy control is enabled without overriding the new defaults' do
+  context 'when the legacy control is enabled with the default new controls' do
     let(:properties) { { 'disable_tls_tickets' => true } }
 
-    it 'rejects the conflicting configuration' do
-      expect { global }.to raise_error(/disable_tls_tickets cannot be enabled with/)
+    it 'disables tickets on both sides while preserving the session cache' do
+      expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
+      expect(global).to include('ssl-default-server-options no-sslv3 no-tls-tickets')
+      expect(global).not_to include('tune.ssl.cachesize 0')
+    end
+  end
+
+  %w[disable_frontend_tls_session_resumption disable_backend_tls_session_resumption].each do |name|
+    context "when #{name} is enabled without disabling the legacy default" do
+      let(:properties) { { name => true } }
+
+      it 'rejects the conflicting configuration' do
+        expect { global }.to raise_error(/disable_tls_tickets cannot be enabled with/)
+      end
     end
   end
 
