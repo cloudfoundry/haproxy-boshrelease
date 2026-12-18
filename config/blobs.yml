@@ -10,10 +10,10 @@ haproxy/golang-1.27.4.tar.gz:
   size: 70680823
   object_id: d59bf7ec-4cfa-4d58-582a-aba0eded0224
   sha: sha256:7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-haproxy/haproxy-3.2.28.tar.gz:
-  size: 5249563
-  object_id: 25ca9f1f-41a1-4e94-5e33-2174dc8b9e56
-  sha: sha256:56d08f65cfa756e95e8b64b76e28bdd5163c52d8a633dfa6a553f641e575698e
+haproxy/haproxy-3.2.29.tar.gz:
+  size: 5266890
+  object_id: b1a91258-cff9-4f8a-62d6-fd11c4881893
+  sha: sha256:3454c5c0149796ff08d32e7a74c29ad21a23ad67d2ba640ca6f3a31d323460b1
 haproxy/hatop-0.8.2:
   size: 74157
   object_id: 00125e3f-bdaa-4da3-583f-b680b0b30df4
