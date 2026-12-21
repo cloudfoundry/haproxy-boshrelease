@@ -1,0 +1,18 @@
+--- src/ssl_sock.c
++++ src/ssl_sock.c
+@@ -7497,6 +7497,15 @@
+ #elif HA_OPENSSL_VERSION_NUMBER >= 0x10100000L
+ 	OPENSSL_init_ssl(0, NULL);
+ #endif
++#ifdef OPENSSL_IS_AWSLC
++	/* Keep organizationIdentifier DN labels compatible with OpenSSL. */
++	if (OBJ_txt2nid("2.5.4.97") == NID_undef &&
++	    OBJ_create("2.5.4.97", "organizationIdentifier",
++	               "organizationIdentifier") == NID_undef) {
++		ha_alert("Failed to register the organizationIdentifier OID.\n");
++		exit(EXIT_FAILURE);
++	}
++#endif
+ #if (!defined(OPENSSL_NO_COMP) && !defined(SSL_OP_NO_COMPRESSION))
+ 	cm = SSL_COMP_get_compression_methods();
+ 	n = sk_SSL_COMP_num(cm);

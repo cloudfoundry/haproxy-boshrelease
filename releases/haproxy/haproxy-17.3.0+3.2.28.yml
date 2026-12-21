@@ -1,0 +1,103 @@
+name: haproxy
+version: 17.3.0+3.2.28
+commit_hash: 367eab5
+uncommitted_changes: false
+jobs:
+- name: haproxy
+  version: 061ef5dd640a58a64ccf753e2b985320f5df3a2589763beaea69916fbcc4018b
+  fingerprint: 061ef5dd640a58a64ccf753e2b985320f5df3a2589763beaea69916fbcc4018b
+  sha1: sha256:a320dcf4e4664ac0e2c36928fd9f8051a04921b57f3f66866a6b1cdc6c05662b
+  packages:
+  - haproxy-deps
+  - haproxy-openssl
+  - haproxy-openssl-patched
+  - haproxy-awslc
+  - haproxy-awslc-patched
+  - haproxy-awslc-fips
+  - haproxy-awslc-fips-patched
+- name: keepalived
+  version: db24c81e600a163a0dc2c7fd02165fae9a0483a08e33baf39222fa8cf701d63a
+  fingerprint: db24c81e600a163a0dc2c7fd02165fae9a0483a08e33baf39222fa8cf701d63a
+  sha1: sha256:92d8f1996f108950d19400fb0af33350892599b3f921a0a81f7baebacacc11fb
+  packages:
+  - keepalived
+packages:
+- name: aws-lc
+  version: 1e905d0159488dd44fbf572a4391d22dc2c9b4a6393d2e6604fd0ef9e60b4849
+  fingerprint: 1e905d0159488dd44fbf572a4391d22dc2c9b4a6393d2e6604fd0ef9e60b4849
+  sha1: sha256:5d6df7c42358048b8808a49b50ce0bcb56d8be50d021bb049f2aea4616c35f78
+  dependencies:
+  - cmake
+  - aws-lc-src
+- name: aws-lc-fips
+  version: ae459eedb20057738fcd1456b19041c0ac9298df6925511a14bf10549f6d7392
+  fingerprint: ae459eedb20057738fcd1456b19041c0ac9298df6925511a14bf10549f6d7392
+  sha1: sha256:4c20d4143401aaa53e3611e09188d4ec5f929b159f89c9a89efaa55ae119fb18
+  dependencies:
+  - cmake
+  - aws-lc-src
+- name: aws-lc-src
+  version: 00fbbb0943319f11682e15f84e2a5b2229e3fb0b979b1a2390f34b075607a0ef
+  fingerprint: 00fbbb0943319f11682e15f84e2a5b2229e3fb0b979b1a2390f34b075607a0ef
+  sha1: sha256:58e80bf58a628adaacec9ac995f5815239698da91acd9d033441c3dd5de7566f
+  dependencies: []
+- name: cmake
+  version: 70a83d13abee023a77aa267c391f9bcb3ae74ba484efe60765d4bb828bed4f15
+  fingerprint: 70a83d13abee023a77aa267c391f9bcb3ae74ba484efe60765d4bb828bed4f15
+  sha1: sha256:b5b1dad65e339d1b559ab7c033b4d9cac2acac3ce5a15710ead8740cc95a8993
+  dependencies: []
+- name: haproxy-awslc
+  version: a0c2ae9c607150f681f0bd22d5f0b4b5c7a2c78c8fc0208cfb5a2db72efbf12e
+  fingerprint: a0c2ae9c607150f681f0bd22d5f0b4b5c7a2c78c8fc0208cfb5a2db72efbf12e
+  sha1: sha256:1878ae0e1c94e5a50b27e50c6c485b68c94a07602dec36cf73700ad293c74952
+  dependencies:
+  - haproxy-deps
+  - aws-lc
+- name: haproxy-awslc-fips
+  version: 6669058b375db9e8a2a6fd1a14ec50cccf9435d957459c58fb32ffb28fe6d2c0
+  fingerprint: 6669058b375db9e8a2a6fd1a14ec50cccf9435d957459c58fb32ffb28fe6d2c0
+  sha1: sha256:364a207a543c699220005e1de1afdc87a61e7791aee2035cf43e85b1eced485d
+  dependencies:
+  - haproxy-deps
+  - aws-lc-fips
+- name: haproxy-awslc-fips-patched
+  version: 045f821f9acb39f7c9a95c6595d973cb9d93f278dda981b5d08718f22bbf4ca0
+  fingerprint: 045f821f9acb39f7c9a95c6595d973cb9d93f278dda981b5d08718f22bbf4ca0
+  sha1: sha256:b2b30ba32f842347f3ea8a19d173078e7d27fb1233ba0b894137aeb9ccde73cf
+  dependencies:
+  - haproxy-deps
+  - aws-lc-fips
+- name: haproxy-awslc-patched
+  version: 6af0f1fd792f0adc66fb272f41b48b57dc00d4ae19e075b47e1c14d0af24067a
+  fingerprint: 6af0f1fd792f0adc66fb272f41b48b57dc00d4ae19e075b47e1c14d0af24067a
+  sha1: sha256:202f6d7619384700c5628fdf77a13c887743de13ff3b189ad7149cd34f2e38fd
+  dependencies:
+  - haproxy-deps
+  - aws-lc
+- name: haproxy-deps
+  version: e962244b858ba8b3fc5c7c9afdc5996c52c186b891dc65ddd1b6678811cb5dff
+  fingerprint: e962244b858ba8b3fc5c7c9afdc5996c52c186b891dc65ddd1b6678811cb5dff
+  sha1: sha256:6a49bad5cb5f4917c74adcd3501829fad97b2cf32c7b5e629bcc5c4a7220d455
+  dependencies: []
+- name: haproxy-openssl
+  version: d3a734a77b659388a34ad0336ca171f372b5afd3569a7ec87ae19c9b6c0c42fa
+  fingerprint: d3a734a77b659388a34ad0336ca171f372b5afd3569a7ec87ae19c9b6c0c42fa
+  sha1: sha256:52df778d6a4e73524fbeb0dc0cd48a070e373d797e8bef98a1322e1816ed18e3
+  dependencies:
+  - haproxy-deps
+- name: haproxy-openssl-patched
+  version: 588b98a245f0e9875aeeba7ca9e748a351c092934274900cab08397f2b1c5f8d
+  fingerprint: 588b98a245f0e9875aeeba7ca9e748a351c092934274900cab08397f2b1c5f8d
+  sha1: sha256:6b614c494ba35b88531da7177ab005841c51f6f6f6a1b449aa08e9e8ecab9d12
+  dependencies:
+  - haproxy-deps
+- name: keepalived
+  version: 785619a7aa13a5f5719975c8a26e9303bc4c037b60228d6ec79e2ce15a94a05f
+  fingerprint: 785619a7aa13a5f5719975c8a26e9303bc4c037b60228d6ec79e2ce15a94a05f
+  sha1: sha256:5216008ca23b80f90840ada7b21d16d2cdb58962474b7c2da65535a4cff60348
+  dependencies: []
+license:
+  version: eba49a3e88a4329d6b7943df92467659a9badda7319648d5e78d45d7f1a19bc4
+  fingerprint: eba49a3e88a4329d6b7943df92467659a9badda7319648d5e78d45d7f1a19bc4
+  sha1: sha256:4462ba848d0f1d9489aab87c79816652cce6d3467153c5e78a6db13931a6b602
+no_compression: false

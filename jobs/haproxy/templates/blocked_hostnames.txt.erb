@@ -1,0 +1,10 @@
+# generated from blocked_hostnames.txt.erb
+<%
+if_p("ha_proxy.blocked_hostnames") do |hostnames|
+  hostnames.each do |hostname|
+%>
+<%= hostname %>
+<%
+  end
+end
+%>
