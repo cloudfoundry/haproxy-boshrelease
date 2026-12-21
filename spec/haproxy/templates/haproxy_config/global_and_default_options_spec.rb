@@ -148,7 +148,9 @@ describe 'config/haproxy.config global and default options' do
         'disable_tls_11' => true,
         'disable_tls_12' => true,
         'disable_tls_13' => true,
-        'disable_tls_tickets' => true
+        'disable_tls_tickets' => true,
+        'disable_frontend_tls_session_resumption' => false,
+        'disable_backend_tls_session_resumption' => false
       }
     end
 
@@ -166,7 +168,9 @@ describe 'config/haproxy.config global and default options' do
         'disable_tls_11' => false,
         'disable_tls_12' => false,
         'disable_tls_13' => false,
-        'disable_tls_tickets' => false
+        'disable_tls_tickets' => false,
+        'disable_frontend_tls_session_resumption' => false,
+        'disable_backend_tls_session_resumption' => false
       }
     end
 
@@ -176,7 +180,7 @@ describe 'config/haproxy.config global and default options' do
     end
   end
 
-  context 'when ha_proxy.ssl_min_ver and ha_proxy.ssl_max_ver are provided, disable_tls_tickets=true by default' do
+  context 'when ha_proxy.ssl_min_ver and ha_proxy.ssl_max_ver are provided, TLS tickets are disabled by default' do
     let(:properties) do
       {
         'ssl_min_ver' => 'TLSv1.2',
@@ -195,7 +199,9 @@ describe 'config/haproxy.config global and default options' do
       {
         'ssl_min_ver' => 'TLSv1.1',
         'ssl_max_ver' => 'TLSv1.2',
-        'disable_tls_tickets' => false
+        'disable_tls_tickets' => false,
+        'disable_frontend_tls_session_resumption' => false,
+        'disable_backend_tls_session_resumption' => false
       }
     end
 
@@ -260,13 +266,85 @@ describe 'config/haproxy.config global and default options' do
   context 'when ha_proxy.disable_tls_tickets is provided' do
     let(:properties) do
       {
-        'disable_tls_tickets' => false
+        'disable_tls_tickets' => false,
+        'disable_frontend_tls_session_resumption' => false,
+        'disable_backend_tls_session_resumption' => false
       }
     end
 
     it 'enables TLS tickets when changed from default' do
       expect(global).to include('ssl-default-server-options no-sslv3')
       expect(global).to include('ssl-default-bind-options no-sslv3')
+    end
+  end
+
+  [false, true].repeated_permutation(3).each do |tickets, frontend, backend|
+    context "when disable_tls_tickets=#{tickets}, frontend resumption disabled=#{frontend}, backend resumption disabled=#{backend}" do
+      let(:properties) do
+        {
+          'disable_tls_tickets' => tickets,
+          'disable_frontend_tls_session_resumption' => frontend,
+          'disable_backend_tls_session_resumption' => backend
+        }
+      end
+
+      if tickets && (frontend || backend)
+        it 'rejects mixing the legacy and new controls' do
+          expect { global }.to raise_error(/disable_tls_tickets cannot be enabled with/)
+        end
+      else
+        it 'configures frontend tickets independently and emits the option once' do
+          options = global.find { |line| line.start_with?('ssl-default-bind-options ') }.split
+          expect(options.count('no-tls-tickets')).to eq(tickets || frontend ? 1 : 0)
+        end
+
+        it 'configures backend tickets independently and emits the option once' do
+          options = global.find { |line| line.start_with?('ssl-default-server-options ') }.split
+          expect(options.count('no-tls-tickets')).to eq(tickets || backend ? 1 : 0)
+        end
+
+        it 'disables the frontend session cache only when requested' do
+          expect(global.count('tune.ssl.cachesize 0')).to eq(frontend ? 1 : 0)
+        end
+      end
+    end
+  end
+
+  it 'disables frontend and backend tickets without disabling the session cache by default' do
+    expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
+    expect(global).to include('ssl-default-server-options no-sslv3 no-tls-tickets')
+    expect(global).not_to include('tune.ssl.cachesize 0')
+  end
+
+  context 'when the legacy control is enabled with the default new controls' do
+    let(:properties) { { 'disable_tls_tickets' => true } }
+
+    it 'disables tickets on both sides while preserving the session cache' do
+      expect(global).to include('ssl-default-bind-options no-sslv3 no-tls-tickets')
+      expect(global).to include('ssl-default-server-options no-sslv3 no-tls-tickets')
+      expect(global).not_to include('tune.ssl.cachesize 0')
+    end
+  end
+
+  %w[disable_frontend_tls_session_resumption disable_backend_tls_session_resumption].each do |name|
+    context "when #{name} is enabled without disabling the legacy default" do
+      let(:properties) { { name => true } }
+
+      it 'rejects the conflicting configuration' do
+        expect { global }.to raise_error(/disable_tls_tickets cannot be enabled with/)
+      end
+    end
+  end
+
+  %w[disable_tls_tickets disable_frontend_tls_session_resumption disable_backend_tls_session_resumption].each do |name|
+    ['false', 0].each do |value|
+      context "when #{name} is #{value.inspect}" do
+        let(:properties) { { name => value } }
+
+        it 'rejects non-boolean values with the property name' do
+          expect { template.render({ 'ha_proxy' => properties }) }.to raise_error("ha_proxy.#{name} must be a boolean")
+        end
+      end
     end
   end
 
