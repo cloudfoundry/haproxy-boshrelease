@@ -40,6 +40,6 @@ releases:
   url: https://bosh.io/d/github.com/cloudfoundry/bpm-release?v=1.4.27
   sha1: sha256:94749f8b9cf949e2a972ec6989bd1c7e20c79bcc25e0da63bb471a169aa86e8f
 - name: haproxy
-  version: 17.4.0+3.2.29
-  url: https://github.com/cloudfoundry/haproxy-boshrelease/releases/download/v17.4.0+3.2.29/haproxy-17.4.0+3.2.29.tgz
-  sha1: 50e26af5afd4f02d2efd5f785910a47da8d26266
+  version: 17.5.0+3.2.29
+  url: https://github.com/cloudfoundry/haproxy-boshrelease/releases/download/v17.5.0+3.2.29/haproxy-17.5.0+3.2.29.tgz
+  sha1: 0eff7fa1a86b972b083eed7462afd12f954c497e
