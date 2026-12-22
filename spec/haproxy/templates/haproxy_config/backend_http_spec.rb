@@ -476,6 +476,83 @@ describe 'config/haproxy.config backend http-routers' do
       }
     end
 
+    context 'when server templates specify availability zones' do
+      let(:server_templates) do
+        [
+          { 'prefix' => 'az1-node', 'az' => 'az1', 'fqdn' => 'backend.az1.internal' },
+          { 'prefix' => 'az2-node', 'az' => 'az2', 'fqdn' => 'backend.az2.internal' },
+          { 'prefix' => 'unlabelled-node', 'fqdn' => 'backend.internal' }
+        ]
+      end
+
+      let(:properties) do
+        parent_properties = super()
+        parent_properties.merge({
+          'backend_server_template' => parent_properties.fetch('backend_server_template').merge({ 'templates' => server_templates })
+        })
+      end
+
+      it 'keeps all templates primary when local-AZ preference is disabled' do
+        server_lines = backend_http1.grep(/^server-template /)
+        expect(server_lines.size).to eq(3)
+        expect(server_lines.grep(/\bbackup$/)).to be_empty
+      end
+
+      context 'when ha_proxy.backend_prefer_local_az is true' do
+        let(:properties) { super().merge({ 'backend_prefer_local_az' => true }) }
+
+        it 'makes remote and unlabelled templates backups while keeping the local template primary' do
+          expect(backend_http1).to include(
+            'server-template h1-az1-node 3 backend.az1.internal:80 resolvers default check inter 1000',
+            'server-template h1-az2-node 3 backend.az2.internal:80 resolvers default check inter 1000   backup',
+            'server-template h1-unlabelled-node 3 backend.internal:80 resolvers default check inter 1000   backup'
+          )
+          expect(haproxy_conf['defaults']).to include('option allbackups')
+        end
+
+        context 'when both HTTP backends are enabled' do
+          let(:properties) do
+            super().merge({
+              'enable_http2' => true,
+              'backend_ssl' => 'noverify',
+              'disable_backend_http2_websockets' => true
+            })
+          end
+
+          it 'applies local-AZ preference to both HTTP versions' do
+            { 'h1' => backend_http1, 'h2' => backend_http2 }.each do |version, backend|
+              server_lines = backend.grep(/^server-template /)
+              expect(server_lines.size).to eq(3)
+              expect(server_lines.grep(/\bbackup$/)).to contain_exactly(
+                start_with("server-template #{version}-az2-node "),
+                start_with("server-template #{version}-unlabelled-node ")
+              )
+            end
+          end
+        end
+
+        context 'when no template is local' do
+          let(:server_templates) { super().reject { |entry| entry['az'] == 'az1' } }
+
+          it 'keeps all templates primary' do
+            server_lines = backend_http1.grep(/^server-template /)
+            expect(server_lines.size).to eq(2)
+            expect(server_lines.grep(/\bbackup$/)).to be_empty
+          end
+        end
+
+        context 'when no template specifies an availability zone' do
+          let(:server_templates) do
+            [{ 'prefix' => 'node', 'fqdn' => 'backend.template.internal' }]
+          end
+
+          it 'preserves existing template behavior' do
+            expect(backend_http1).to include('server-template h1-node 3 backend.template.internal:80 resolvers default check inter 1000')
+          end
+        end
+      end
+    end
+
     context 'when http2 is enabled but disable_backend_http2_websockets is true' do
       let(:properties) do
         super().merge({

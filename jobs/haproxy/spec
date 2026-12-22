@@ -832,7 +832,11 @@ properties:
     default: 0
   ha_proxy.backend_prefer_local_az:
     description: |
-      Prefer backend servers which are located on the same availability zone. Note that this only affects servers provided via the http_backend link property. Servers provided via the tcp backend_link will automatically prefer the local AZ.
+      Prefer backend servers which are located on the same availability zone, using
+      the http_backend link or the optional az field on server templates. When local
+      servers or templates exist, nonlocal entries (including templates without az)
+      are backups. If none are local, all entries remain primary. Servers provided
+      via the tcp backend_link will automatically prefer the local AZ.
     default: false
   ha_proxy.enable_http2:
     description: Enables ingress (frontend) and egress (backend) HTTP/2 ALPN negotiation. Egress (backend) HTTP protocol version may be overridden by `ha_proxy.backend_ssl`, `ha_proxy.disable_backend_http2_websockets` and `ha_proxy.backend_match_http_protocol`.
@@ -850,10 +854,16 @@ properties:
       domain name (`fqdn`) to resolve. Prefixes must be unique within this list and
       use only characters supported in HAProxy server names. Required when
       `ha_proxy.backend_server_template.enabled` is true.
+      Each entry may optionally specify `az`, matching the BOSH availability zone
+      name, for use with `ha_proxy.backend_prefer_local_az`. If a local template
+      exists, templates in other zones or without `az` are backups. Otherwise,
+      all templates remain primary.
     example:
       - prefix: az1-node
+        az: az1
         fqdn: node.az1.example.com
       - prefix: az2-node
+        az: az2
         fqdn: node.az2.example.com
   ha_proxy.backend_server_template.count:
     description: Number of server slots to initialize per template. Server names consist of the template's prefix, a hyphen, and a number from 1 to this value.

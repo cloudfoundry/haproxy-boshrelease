@@ -266,9 +266,13 @@ end
 
   backend_servers = []
   backend_servers_local = []
+  backend_templates_local = []
   backend_port = nil
   if p("ha_proxy.backend_server_template.enabled")
     backend_port = p("ha_proxy.backend_port")
+    if p("ha_proxy.backend_prefer_local_az")
+      backend_templates_local = p("ha_proxy.backend_server_template.templates").select{ |template| template["az"] && template["az"] == spec.az }
+    end
   else
     if_link("http_backend") do |backend|
       backend_servers = backend.instances.map(&:address)
@@ -1001,7 +1005,7 @@ backend <%= backend[:name] %>
     <%- backend_http_version = backend[:http_version] %>
     <%- count = p("ha_proxy.backend_server_template.count") %>
     <%- p("ha_proxy.backend_server_template.templates").each do |template| -%>
-    server-template <%=backend_http_version%>-<%= template.fetch("prefix") %> <%= count %> <%= template.fetch("fqdn") %>:<%= backend_port %> <%= resolvers -%><%= backend_crt -%>check<%= ssl_check -%> inter 1000 <%= health_check_options %> <%= backend[:backend_ssl] %><%= backend[:alpn] %>
+    server-template <%=backend_http_version%>-<%= template.fetch("prefix") %> <%= count %> <%= template.fetch("fqdn") %>:<%= backend_port %> <%= resolvers -%><%= backend_crt -%>check<%= ssl_check -%> inter 1000 <%= health_check_options %> <%= backend[:backend_ssl] %><%= backend[:alpn] %><%- if !backend_templates_local.empty? && !backend_templates_local.include?(template) -%> backup<%- end %>
     <%- end -%>
   <%- else -%>
     <% backend_servers.each_with_index do |ip, index| %>
