@@ -476,6 +476,39 @@ describe 'config/haproxy.config backend http-routers' do
       }
     end
 
+    it 'omits init-addr when it is not configured' do
+      expect(backend_http1.join("\n")).not_to include('init-addr')
+    end
+
+    context 'when ha_proxy.backend_server_template.init_addr is provided' do
+      let(:properties) do
+        parent_properties = super()
+        parent_properties.merge({
+          'enable_http2' => true,
+          'backend_ssl' => 'noverify',
+          'disable_backend_http2_websockets' => true,
+          'backend_prefer_local_az' => true,
+          'backend_server_template' => parent_properties.fetch('backend_server_template').merge({
+            'init_addr' => 'none',
+            'templates' => [
+              { 'prefix' => 'az1-node', 'az' => 'az1', 'fqdn' => 'backend.az1.internal' },
+              { 'prefix' => 'az2-node', 'az' => 'az2', 'fqdn' => 'backend.az2.internal' }
+            ]
+          })
+        })
+      end
+
+      it 'adds init-addr to every template for both HTTP versions and preserves backup flags' do
+        { 'h1' => backend_http1, 'h2' => backend_http2 }.each do |version, backend|
+          server_lines = backend.grep(/^server-template /)
+          expect(server_lines).to contain_exactly(
+            start_with("server-template #{version}-az1-node ").and(end_with(' init-addr none')),
+            start_with("server-template #{version}-az2-node ").and(end_with(' init-addr none backup'))
+          )
+        end
+      end
+    end
+
     context 'when server templates specify availability zones' do
       let(:server_templates) do
         [

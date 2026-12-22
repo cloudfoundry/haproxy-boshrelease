@@ -867,6 +867,9 @@ properties:
         fqdn: node.az2.example.com
   ha_proxy.backend_server_template.count:
     description: Number of server slots to initialize per template. Server names consist of the template's prefix, a hyphen, and a number from 1 to this value.
+  ha_proxy.backend_server_template.init_addr:
+    description: Comma-delimited list of methods, indicating in what order the server's address should be resolved upon startup, e.g last | libc | none | <ip>. Applied as init-addr to every server-template when provided; omitted otherwise. Method "none" specifically indicates that the server should start without any valid IP address in a down state.
+    example: last,libc,none
   ha_proxy.requests_rate_limit.requests:
     description: How many requests are allowed in the given time window from one IP address. See docs/rate_limiting.md
   ha_proxy.requests_rate_limit.window_size:
