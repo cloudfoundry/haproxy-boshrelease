@@ -8,7 +8,7 @@ require (
 	github.com/onsi/ginkgo/v2 v2.39.0
 	github.com/onsi/gomega v1.45.0
 	github.com/pires/go-proxyproto v0.16.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	gopkg.in/yaml.v2 v2.4.0
 )
