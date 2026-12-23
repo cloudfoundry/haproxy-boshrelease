@@ -267,19 +267,48 @@ end
     end
   end
 
+  if p("ha_proxy.backend_server_template.enabled") && p("ha_proxy.backend_server_template.templates").empty?
+    abort("Conflicting configuration. Usage of server-template is enabled, but no templates provided")
+  end
+
+  if p("ha_proxy.backend_server_template.enabled")
+    count = p("ha_proxy.backend_server_template.count", nil)
+    unless count.is_a?(Integer) && count > 0
+      abort("Conflicting configuration. Usage of server-template requires a positive integer count")
+    end
+  end
+
+  if p("ha_proxy.backend_server_template.enabled") && p("ha_proxy.resolvers").empty?
+    abort("Conflicting configuration. Usage of server-template is enabled, but no resolvers provided")
+  end
+
   backend_servers = []
   backend_servers_local = []
+  backend_templates_local = []
   backend_port = nil
-  if_link("http_backend") do |backend|
-    backend_servers = backend.instances.map(&:address)
-    backend_port = backend.p("port", p("ha_proxy.backend_port"))
+  if p("ha_proxy.backend_server_template.enabled")
+    backend_port = p("ha_proxy.backend_port")
+
+    server_init_addr_options = ""
+    if_p("ha_proxy.backend_server_template.init_addr") do |init_addr|
+      server_init_addr_options = " init-addr #{init_addr}"
+    end
 
     if p("ha_proxy.backend_prefer_local_az")
-      backend_servers_local = backend.instances.select{ |n| n.az == spec.az }.map(&:address)
+      backend_templates_local = p("ha_proxy.backend_server_template.templates").select{ |template| template["az"] && template["az"] == spec.az }
     end
-  end.else_if_p("ha_proxy.backend_servers") do |servers|
-    backend_servers = servers
-    backend_port = p("ha_proxy.backend_port")
+  else
+    if_link("http_backend") do |backend|
+      backend_servers = backend.instances.map(&:address)
+      backend_port = backend.p("port", p("ha_proxy.backend_port"))
+
+      if p("ha_proxy.backend_prefer_local_az")
+        backend_servers_local = backend.instances.select{ |n| n.az == spec.az }.map(&:address)
+      end
+    end.else_if_p("ha_proxy.backend_servers") do |servers|
+      backend_servers = servers
+      backend_port = p("ha_proxy.backend_port")
+    end
   end
   resolvers = ""
   if_p("ha_proxy.resolvers") do
@@ -307,11 +336,11 @@ end
 
   if disable_backend_http2_websockets || (!enable_http2) || backend_match_http_protocol || backend_ssl == ""
     alpn = backend_ssl != "" ? "alpn http/1.1 " : ""
-    backends += [{ name: "http-routers-http1", backend_ssl: backend_ssl, alpn: alpn }]
+    backends += [{ name: "http-routers-http1", backend_ssl: backend_ssl, alpn: alpn, http_version: "h1" }]
   end
 
   if backend_ssl != "" && (enable_http2 || backend_match_http_protocol)
-    backends += [{ name: "http-routers-http2", backend_ssl: backend_ssl, alpn: "alpn h2,http/1.1 " }]
+    backends += [{ name: "http-routers-http2", backend_ssl: backend_ssl, alpn: "alpn h2,http/1.1 ", http_version: "h2" }]
   end
 
   # A route service signature is a single value. Check whole fields so a
@@ -464,8 +493,15 @@ listen health_check_http_url_proxy_protocol
 <% if_p("ha_proxy.resolvers") do |resolvers| -%>
 resolvers default
     hold valid <%= p("ha_proxy.dns_hold") %>
+    hold other <%= p("ha_proxy.dns_hold_other") %>
+    hold refused <%= p("ha_proxy.dns_hold_refused") %>
+    hold nx <%= p("ha_proxy.dns_hold_nx") %>
+    hold timeout <%= p("ha_proxy.dns_hold_timeout") %>
+    hold obsolete <%= p("ha_proxy.dns_hold_obsolete") %>
+    timeout resolve <%= p("ha_proxy.dns_resolve_interval") %>
     timeout retry <%= p("ha_proxy.resolve_retry_timeout") %>
     resolve_retries <%= p("ha_proxy.resolve_retries") %>
+    accepted_payload_size <%= p("ha_proxy.resolve_accepted_payload_size") %>
   <%- resolvers.each do |resolver| -%>
     nameserver <%= resolver.keys[0] %> <%= resolver.values[0] %>:53
   <%- end -%>
@@ -1020,9 +1056,19 @@ backend <%= backend[:name] %>
     <%- p("ha_proxy.backend_https_check") ? ssl_check = " check-ssl" : ssl_check = nil -%>
   <%- end -%>
 
-  <% backend_servers.each_with_index do |ip, index| %>
-    server node<%= index %> <%= ip %>:<%= backend_port -%> <%= resolvers -%><%= backend_crt -%>check<%= ssl_check -%> inter 1000 <%= health_check_options %> <%= backend[:backend_ssl] %><%= backend[:alpn] %><%- if !backend_servers_local.empty? && !backend_servers_local.include?(ip)  -%> backup<%- end -%>
-  <% end %>
+
+  <%- if p("ha_proxy.backend_server_template.enabled") -%>
+    <%- backend_http_version = backend[:http_version] %>
+    <%- count = p("ha_proxy.backend_server_template.count") %>
+    <%- p("ha_proxy.backend_server_template.templates").each do |template| -%>
+    server-template <%=backend_http_version%>-<%= template.fetch("prefix") %> <%= count %> <%= template.fetch("fqdn") %>:<%= backend_port %> <%= resolvers -%><%= backend_crt -%>check<%= ssl_check -%> inter 1000 <%= health_check_options %> <%= backend[:backend_ssl] %><%= backend[:alpn] %><%= server_init_addr_options %><%- if !backend_templates_local.empty? && !backend_templates_local.include?(template) -%> backup<%- end %>
+    <%- end -%>
+  <%- else -%>
+    <% backend_servers.each_with_index do |ip, index| %>
+    server node<%= index %> <%= ip %>:<%= backend_port -%> <%= resolvers -%><%= backend_crt -%>check<%= ssl_check -%> inter 1000 <%= health_check_options %> <%= backend[:backend_ssl] %><%= backend[:alpn] %><%= server_init_addr_options %><%- if !backend_servers_local.empty? && !backend_servers_local.include?(ip)  -%> backup<%- end -%>
+    <% end %>
+  <%- end -%>
+
 # }}}
 <%- end %>
 
