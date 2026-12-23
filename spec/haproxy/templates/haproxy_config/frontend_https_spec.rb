@@ -322,7 +322,7 @@ describe 'config/haproxy.config HTTPS frontend' do
       end
 
       it 'deletes mTLS headers for non-route service requests (for mTLS and non-mTLS)' do
-        expect(frontend_https).to include('acl route_service_request hdr(X-Cf-Proxy-Signature) -m found')
+        expect(frontend_https).to include('acl route_service_request req.fhdr(X-Cf-Proxy-Signature) -m len gt 0')
         expect(frontend_https).to include('http-request del-header X-Forwarded-Client-Cert if !route_service_request')
         expect(frontend_https).to include('http-request del-header X-SSL-Client            if !route_service_request')
         expect(frontend_https).to include('http-request del-header X-SSL-Client-Session-ID if !route_service_request')
@@ -349,7 +349,7 @@ describe 'config/haproxy.config HTTPS frontend' do
         end
 
         it 'deletes mTLS headers for non-route service requests (for mTLS and non-mTLS)' do
-          expect(frontend_https).to include('acl route_service_request hdr(X-Cf-Proxy-Signature) -m found')
+          expect(frontend_https).to include('acl route_service_request req.fhdr(X-Cf-Proxy-Signature) -m len gt 0')
           expect(frontend_https).to include('http-request del-header X-Forwarded-Client-Cert if !route_service_request')
           expect(frontend_https).to include('http-request del-header X-SSL-Client            if !route_service_request')
           expect(frontend_https).to include('http-request del-header X-SSL-Client-Session-ID if !route_service_request')

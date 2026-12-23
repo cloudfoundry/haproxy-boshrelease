@@ -434,13 +434,14 @@ properties:
 
   ha_proxy.forward_true_client_ip_header:
     description: |
-      This option lets you decide how to handle the header specified in ha_proxy.true_client_ip_header on any http and https frontend, when it already present in the request.
+      This option controls how HTTPS handles an existing ha_proxy.true_client_ip_header. HTTP always uses the current source address.
+      All modes reject empty, repeated or comma-separated X-Cf-Proxy-Signature values with HTTP 400.
       Your options are:
       
       - always_forward: Always preserve the existing header.
       
       - forward_only_if_route_service: This option is useful to support the header with Route Services.
-          The header will be overwritten with the current source address, unless there is an X-Cf-Proxy-Signature header.
+          HAProxy overwrites the header with the current source address unless the request has one non-empty X-Cf-Proxy-Signature.
       
       - always_set: Always set the header with the current source address. Will overwrite any existing header.
 
@@ -464,6 +465,7 @@ properties:
     description: |
       This option lets you decide how to handle the X-Forwarded-Client-Cert (XFCC) http header on any https frontend.
       On http frontends the `always_forward_only` option is active by default and can't be changed.
+      All modes reject empty, repeated or comma-separated X-Cf-Proxy-Signature values with HTTP 400.
       On https frontends your options are:
 
       - always_forward_only: Least secure option. Always forward the X-Forwarded-Client-Cert header in the request, regardless of whether the client connection is mTLS. The following headers will also be forwarded if they are present in the original request: X-SSL-Client, X-SSL-Client-Session-ID, X-SSL-Client-Verify, X-SSL-Client-Subject-DN, X-SSL-Client-Subject-CN, X-SSL-Client-Issuer-DN, X-SSL-Client-NotBefore, X-SSL-Client-NotAfter.
@@ -500,7 +502,7 @@ properties:
 
       - forward_only_if_route_service:
           This option is useful to support Mutual TLS with CF Route Services.
-          When the client connection is not mTLS, the X-Forwarded-Client-Cert and X-SSL-Client-* headers will be removed UNLESS there is an X-Cf-Proxy-Signature header.
+          When the client connection is not mTLS, the X-Forwarded-Client-Cert and X-SSL-Client-* headers will be removed unless the request has one non-empty X-Cf-Proxy-Signature.
           When the client connection is mTLS, the following headers will be overwritten in the request
 
             - X-Forwarded-Client-Cert: Contains the client certificate in binary DER format (Base64 encoded). Backends should use this header to authenticate incoming requests.

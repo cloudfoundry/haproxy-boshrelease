@@ -314,6 +314,16 @@ end
     backends += [{ name: "http-routers-http2", backend_ssl: backend_ssl, alpn: "alpn h2,http/1.1 " }]
   end
 
+  # A route service signature is a single value. Check whole fields so a
+  # comma-separated list is rejected even when one of its values is empty.
+  signature_validation = <<~HAPROXY
+    acl invalid_route_service_signature req.fhdr_cnt(X-Cf-Proxy-Signature) gt 1
+    acl invalid_route_service_signature req.fhdr(X-Cf-Proxy-Signature) -m len 0
+    acl invalid_route_service_signature req.fhdr(X-Cf-Proxy-Signature) -m sub ,
+    http-request set-var-fmt(txn.block_reason) "blocked: invalid X-Cf-Proxy-Signature header" if invalid_route_service_signature
+    http-request deny deny_status 400 if invalid_route_service_signature
+  HAPROXY
+
   # to keep backward compatibility enable_additional_health_check_proxy if expect_proxy_cidrs is not empty.
   enable_additional_health_check_proxy = p("ha_proxy.enable_additional_health_check_proxy", p("ha_proxy.expect_proxy_cidrs", []).size > 0)
 
@@ -476,6 +486,7 @@ backend st_tcp_conn_rate
 frontend http-in
     mode http
     bind <%= p("ha_proxy.binding_ip") %>:80 <%= accept_proxy %> <%= v4v6 %>
+    <%= format_indented_multiline_config(signature_validation) %>
   <%- if properties.ha_proxy.frontend_config -%>
     <%= format_indented_multiline_config(p("ha_proxy.frontend_config")) %>
   <%- end -%>
@@ -595,8 +606,9 @@ frontend http-in
 frontend https-in
     mode http
     bind <%= p("ha_proxy.binding_ip") %>:443 <%= accept_proxy %> <%= tls_bind_options %> <%= v4v6 %> <%= default_alpn_config %>
+    <%= format_indented_multiline_config(signature_validation) %>
     # Set this acl when the request is a route service request, used by ha_proxy.forward_true_client_ip_header and ha_proxy.forwarded_client_cert
-    acl route_service_request hdr(X-Cf-Proxy-Signature) -m found
+    acl route_service_request req.fhdr(X-Cf-Proxy-Signature) -m len gt 0
   <%- if disable_domain_fronting -%>
     # Check whether the client is attempting domain fronting.
     # Ensure a host header exists to check against
@@ -803,6 +815,7 @@ frontend https-in
 frontend wss-in
     mode http
     bind <%= p("ha_proxy.binding_ip") %>:4443 <%= accept_proxy %> <%= tls_bind_options %> <%= v4v6 %>
+    <%= format_indented_multiline_config(signature_validation) %>
   <%- if disable_domain_fronting -%>
     # Check whether the client is attempting domain fronting.
     # Ensure a host header exists to check against
@@ -861,7 +874,7 @@ frontend wss-in
     http-request del-header X-SSL-Client-NotAfter   if ! { ssl_c_used }
     http-request del-header X-SSL-Client-Root-CA-DN if ! { ssl_c_used }
   <%- when :non_route_service_only -%>
-    acl route_service_request hdr(X-Cf-Proxy-Signature) -m found
+    acl route_service_request req.fhdr(X-Cf-Proxy-Signature) -m len gt 0
     http-request del-header X-Forwarded-Client-Cert if !route_service_request
     http-request del-header X-SSL-Client            if !route_service_request
     http-request del-header X-SSL-Client-Session-ID if !route_service_request
