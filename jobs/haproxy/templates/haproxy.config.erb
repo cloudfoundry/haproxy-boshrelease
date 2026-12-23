@@ -467,6 +467,7 @@ resolvers default
     hold nx <%= p("ha_proxy.dns_hold_nx") %>
     hold timeout <%= p("ha_proxy.dns_hold_timeout") %>
     hold obsolete <%= p("ha_proxy.dns_hold_obsolete") %>
+    timeout resolve <%= p("ha_proxy.dns_resolve_interval") %>
     timeout retry <%= p("ha_proxy.resolve_retry_timeout") %>
     resolve_retries <%= p("ha_proxy.resolve_retries") %>
     accepted_payload_size <%= p("ha_proxy.resolve_accepted_payload_size") %>
