@@ -117,13 +117,16 @@ var _ = Describe("True Client IP", Label("tls"), func() {
 			performRequest(client, true)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is overwritten
 
-			By("Overwriting the True-Client-Ip header when X-Cf-Proxy-Signature is empty")
-			performRequest(client, true, "")
-			expectTrueClientHeader(recordedHeaders, ipAddresses)
-
-			By("Overwriting the True-Client-Ip header when the first signature is empty")
-			performRequest(client, true, "", "abc123")
-			expectTrueClientHeader(recordedHeaders, ipAddresses)
+			By("Rejecting empty and duplicate route service signatures")
+			for _, signatures := range [][]string{
+				{""}, {"", "abc123"}, {"abc123", ""}, {"abc123", "def456"},
+				{"abc123, def456"}, {",abc123"}, {"abc123,"},
+			} {
+				resp, err := client.Do(trueClientIPRequest(true, signatures...))
+				Expect(err).NotTo(HaveOccurred())
+				resp.Body.Close()
+				Expect(resp.StatusCode).To(Equal(http.StatusBadRequest), "signature values %q", signatures)
+			}
 
 			By("NOT overwriting the True-Client-Ip header if it is already set AND the request is a route-service")
 			performRequest(client, true, "abc123")
@@ -191,6 +194,10 @@ func expectTrueClientHeader(recordedHeaders http.Header, expected []string) {
 }
 
 func performRequest(client *http.Client, hasTrueClientIp bool, signatures ...string) {
+	expect200(client.Do(trueClientIPRequest(hasTrueClientIp, signatures...)))
+}
+
+func trueClientIPRequest(hasTrueClientIp bool, signatures ...string) *http.Request {
 	request, err := http.NewRequest("GET", "https://haproxy.internal:443", nil)
 	Expect(err).NotTo(HaveOccurred())
 	for _, signature := range signatures {
@@ -200,8 +207,7 @@ func performRequest(client *http.Client, hasTrueClientIp bool, signatures ...str
 		request.Header.Set(TrueClientIpHeader, MockClientIp)
 	}
 
-	resp, err := client.Do(request)
-	expect200(resp, err)
+	return request
 }
 
 func getAllIpAddresses() (ips []string) {

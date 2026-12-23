@@ -40,8 +40,8 @@ forwarded_client_cert
 	sanitize_set 									=> X-Forwarded-Client-Cert is removed for non-mTLS connections
 																=> X-Forwarded-Client-Cert is overwritten for mTLS connections
 
-	forward_only_if_route_service => X-Forwarded-Client-Cert is removed for non-mTLS connections when the first X-Cf-Proxy-Signature value is missing or empty
-																	 X-Forwarded-Client-Cert is forwarded for non-mTLS connections when the first X-Cf-Proxy-Signature value is non-empty
+	forward_only_if_route_service => X-Forwarded-Client-Cert is removed for non-mTLS connections without X-Cf-Proxy-Signature
+																	 X-Forwarded-Client-Cert is forwarded for non-mTLS connections with one non-empty X-Cf-Proxy-Signature
 																	 X-Forwarded-Client-Cert is overwritten for mTLS connections
 */
 var _ = Describe("forwarded_client_cert", Label("tls"), func() {
@@ -275,12 +275,10 @@ var _ = Describe("forwarded_client_cert", Label("tls"), func() {
 				Expect(recordedHeaders).NotTo(HaveKey(key))
 			}
 
-			By("Removing mTLS headers from non-mTLS requests with an empty X-Cf-Proxy-Signature")
+			By("Rejecting requests with an empty X-Cf-Proxy-Signature")
 			request.Header.Set("X-Cf-Proxy-Signature", "")
-			expect200(nonMTLSClient.Do(request))
-			for key := range incomingRequestHeaders {
-				Expect(recordedHeaders).NotTo(HaveKey(key))
-			}
+			expect400(nonMTLSClient.Do(request))
+			expect400(mtlsClient.Do(request))
 
 			By("Forwarding mTLS headers from non-mTLS requests with a non-empty X-Cf-Proxy-Signature")
 			request.Header.Set("X-Cf-Proxy-Signature", "abc123")

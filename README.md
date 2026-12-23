@@ -25,6 +25,13 @@ bosh deploy manifests/haproxy.yml \
 
 To make alterations to the deployment you can use the `bosh deploy [-o operator-file.yml]` flag to provide [operations files](https://bosh.io/docs/cli-ops-files.html).
 
+### Route service signatures
+
+The generated HTTP, HTTPS and WSS frontends reserve `X-Cf-Proxy-Signature` for Cloud Foundry route services.
+Requests may omit the header or supply one non-empty value. Empty or whitespace-only values, repeated headers
+and comma-separated values receive HTTP 400, regardless of forwarding mode or route service binding.
+Gorouter remains responsible for validating the signature.
+
 ## Documentation
 
 - [External Certificates](/docs/external_certs.md) - Using HAProxy with additional external certificates
