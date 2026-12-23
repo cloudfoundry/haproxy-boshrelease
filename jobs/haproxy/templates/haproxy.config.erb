@@ -523,8 +523,12 @@ frontend http-in
           <%- acl_names=acl_names+acl["acl_name"]+" " -%>
         <%- end -%>
       <%- end -%>
+    <%- if condition["dry_run"] == true -%>
+    http-request set-var-fmt(txn.block_reason) "dry-run: would block by custom acl(s) <%= acl_names %>" if <%= acl_names %>
+    <%- else -%>
     http-request set-var-fmt(txn.block_reason) "blocked by custom acl(s) <%= acl_names %>" if <%= acl_names %>
     http-request deny if <%= acl_names %>
+    <%- end -%>
     <%- end -%>
   <%- end -%>
   <%- if_p("ha_proxy.blocked_hostnames") do -%>
@@ -720,8 +724,12 @@ frontend https-in
           <%- acl_names=acl_names+acl["acl_name"]+" " -%>
         <%- end -%>
       <%- end -%>
+    <%- if condition["dry_run"] == true -%>
+    http-request set-var-fmt(txn.block_reason) "dry-run: would block by custom acl(s) <%= acl_names %>" if <%= acl_names %>
+    <%- else -%>
     http-request set-var-fmt(txn.block_reason) "blocked by custom acl(s) <%= acl_names %>" if <%= acl_names %>
     http-request deny if <%= acl_names %>
+    <%- end -%>
     <%- end -%>
   <%- end -%>
   <%- if_p("ha_proxy.blocked_hostnames") do -%>
@@ -910,8 +918,12 @@ frontend wss-in
           <%- acl_names=acl_names+acl["acl_name"]+" " -%>
         <%- end -%>
       <%- end -%>
+    <%- if condition["dry_run"] == true -%>
+    http-request set-var-fmt(txn.block_reason) "dry-run: would block by custom acl(s) <%= acl_names %>" if <%= acl_names %>
+    <%- else -%>
     http-request set-var-fmt(txn.block_reason) "blocked by custom acl(s) <%= acl_names %>" if <%= acl_names %>
     http-request deny if <%= acl_names %>
+    <%- end -%>
     <%- end -%>
   <%- end -%>
   <%- if_p("ha_proxy.blocked_hostnames") do -%>

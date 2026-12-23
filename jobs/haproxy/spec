@@ -658,6 +658,10 @@ properties:
       description: |
         List of conditions to block http requests. Each condition consists of multiple rules combined with the AND operator. Setting
         the negate flag to true will negate the acl condition.
+        Set dry_run: true on a list entry to record matching requests in txn.block_reason
+        with a "dry-run: would block" prefix without denying them. Subsequent rules are
+        still evaluated. dry_run defaults to false. Include %[var(txn.block_reason)]
+        in the log format to see matches. Later matching rules can overwrite this field.
 
       example:
         http_request_deny_conditions:
@@ -669,6 +673,10 @@ properties:
           - acl_name: whitelist_ips
             acl_rule: "src 5.22.5.11 5.22.5.12"
             negate: true
+        - dry_run: true
+          condition:
+          - acl_name: observe_host
+            acl_rule: "hdr_beg(host) -i observe"
 
 
   ha_proxy.cidrs_in_file:
