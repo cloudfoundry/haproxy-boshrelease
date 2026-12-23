@@ -110,15 +110,23 @@ var _ = Describe("True Client IP", Label("tls"), func() {
 			ipAddresses := getAllIpAddresses()
 
 			By("Adding a header with the provided name and correct value for the True Client ip, if it doesn't exist in a request")
-			performRequest(client, false, false)
+			performRequest(client, false)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is added
 
 			By("Overwriting the True-Client-Ip header if it is already set AND the request is NOT a route-service")
-			performRequest(client, false, true)
+			performRequest(client, true)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is overwritten
 
+			By("Overwriting the True-Client-Ip header when X-Cf-Proxy-Signature is empty")
+			performRequest(client, true, "")
+			expectTrueClientHeader(recordedHeaders, ipAddresses)
+
+			By("Overwriting the True-Client-Ip header when the first signature is empty")
+			performRequest(client, true, "", "abc123")
+			expectTrueClientHeader(recordedHeaders, ipAddresses)
+
 			By("NOT overwriting the True-Client-Ip header if it is already set AND the request is a route-service")
-			performRequest(client, true, true)
+			performRequest(client, true, "abc123")
 			expectTrueClientHeader(recordedHeaders, []string{MockClientIp}) // Header is forwarded
 		})
 	})
@@ -134,15 +142,15 @@ var _ = Describe("True Client IP", Label("tls"), func() {
 			ipAddresses := getAllIpAddresses()
 
 			By("Adding a header with the provided name and correct value for the true client ip, if it doesn't exist in the request")
-			performRequest(client, false, false)
+			performRequest(client, false)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is added
 
 			By("NOT overwriting the True-Client-Ip header if it is already set AND the request is not a route-service")
-			performRequest(client, false, true)
+			performRequest(client, true)
 			expectTrueClientHeader(recordedHeaders, []string{MockClientIp}) // Header is forwarded
 
 			By("NOT overwriting the True-Client-Ip header if it is already set AND the request is a route-service")
-			performRequest(client, true, true)
+			performRequest(client, true, "abc123")
 			expectTrueClientHeader(recordedHeaders, []string{MockClientIp}) // Header is forwarded
 		})
 	})
@@ -158,15 +166,15 @@ var _ = Describe("True Client IP", Label("tls"), func() {
 			ipAddresses := getAllIpAddresses()
 
 			By("Adding a header with the provided name and correct value for the true client ip, if it doesn't exist")
-			performRequest(client, false, false)
+			performRequest(client, false)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is overwritten
 
 			By("Overwriting the True-Client-Ip header if it is already set AND the request is NOT a route-service")
-			performRequest(client, false, true)
+			performRequest(client, true)
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is overwritten
 
 			By("Overwriting the True-Client-Ip header if it is already set AND the request is a route-service")
-			performRequest(client, true, true)
+			performRequest(client, true, "abc123")
 			expectTrueClientHeader(recordedHeaders, ipAddresses) // Header is overwritten
 		})
 	})
@@ -182,11 +190,11 @@ func expectTrueClientHeader(recordedHeaders http.Header, expected []string) {
 	}
 }
 
-func performRequest(client *http.Client, isRouteService bool, hasTrueClientIp bool) {
+func performRequest(client *http.Client, hasTrueClientIp bool, signatures ...string) {
 	request, err := http.NewRequest("GET", "https://haproxy.internal:443", nil)
 	Expect(err).NotTo(HaveOccurred())
-	if isRouteService {
-		request.Header.Set("X-Cf-Proxy-Signature", "abc123")
+	for _, signature := range signatures {
+		request.Header.Add("X-Cf-Proxy-Signature", signature)
 	}
 	if hasTrueClientIp {
 		request.Header.Set(TrueClientIpHeader, MockClientIp)

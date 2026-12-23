@@ -40,8 +40,8 @@ forwarded_client_cert
 	sanitize_set 									=> X-Forwarded-Client-Cert is removed for non-mTLS connections
 																=> X-Forwarded-Client-Cert is overwritten for mTLS connections
 
-	forward_only_if_route_service => X-Forwarded-Client-Cert is removed for non-mTLS connections when X-Cf-Proxy-Signature header is not present
-																	 X-Forwarded-Client-Cert is forwarded for non-mTLS connections when X-Cf-Proxy-Signature header is present
+	forward_only_if_route_service => X-Forwarded-Client-Cert is removed for non-mTLS connections when the first X-Cf-Proxy-Signature value is missing or empty
+																	 X-Forwarded-Client-Cert is forwarded for non-mTLS connections when the first X-Cf-Proxy-Signature value is non-empty
 																	 X-Forwarded-Client-Cert is overwritten for mTLS connections
 */
 var _ = Describe("forwarded_client_cert", Label("tls"), func() {
@@ -112,11 +112,11 @@ var _ = Describe("forwarded_client_cert", Label("tls"), func() {
 		"X-SSL-Client-Subject-Dn": "My App",
 		"X-SSL-Client-Subject-Cn": "app.mycert.com",
 		"X-SSL-Client-Issuer-Dn":  "ACME inc, USA",
-		"X-SSL-Client-Issuer-Cn":  "mycert.com",
-		"X-SSL-Client-Root-CA-DN": "/C=Palau/O=Pete's Café",
+		"X-SSL-Client":            "1",
+		"X-SSL-Client-Root-Ca-Dn": "/C=Palau/O=Pete's Café",
 		"X-SSL-Client-Notbefore":  "Wednesday",
 		"X-SSL-Client-Notafter":   "Thursday",
-		"X-SSL-Client-Cert":       "ABC",
+		"X-SSL-Client-Session-Id": "ABC",
 		"X-SSL-Client-Verify":     "DEF",
 	}
 
@@ -275,7 +275,14 @@ var _ = Describe("forwarded_client_cert", Label("tls"), func() {
 				Expect(recordedHeaders).NotTo(HaveKey(key))
 			}
 
-			By("Correctly forwards mTLS header from non-mTLS requests where X-Cf-Proxy-Signature is present")
+			By("Removing mTLS headers from non-mTLS requests with an empty X-Cf-Proxy-Signature")
+			request.Header.Set("X-Cf-Proxy-Signature", "")
+			expect200(nonMTLSClient.Do(request))
+			for key := range incomingRequestHeaders {
+				Expect(recordedHeaders).NotTo(HaveKey(key))
+			}
+
+			By("Forwarding mTLS headers from non-mTLS requests with a non-empty X-Cf-Proxy-Signature")
 			request.Header.Set("X-Cf-Proxy-Signature", "abc123")
 			resp, err = nonMTLSClient.Do(request)
 			Expect(err).NotTo(HaveOccurred())
