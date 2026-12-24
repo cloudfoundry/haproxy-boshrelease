@@ -5,7 +5,7 @@ go 1.26.9
 require (
 	github.com/bramvdbogaerde/go-scp v1.6.1
 	github.com/gorilla/websocket v1.5.3
-	github.com/onsi/ginkgo/v2 v2.39.0
+	github.com/onsi/ginkgo/v2 v2.39.1
 	github.com/onsi/gomega v1.45.0
 	github.com/pires/go-proxyproto v0.16.0
 	golang.org/x/crypto v0.62.0
