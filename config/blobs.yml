@@ -1,7 +1,7 @@
-haproxy/aws-lc-v4.2.0.tar.gz:
-  size: 130855470
-  object_id: 87dee5e4-759d-4927-7b05-6c301df84ae0
-  sha: sha256:45e1735cb55571eb69782dff6a196e8b63d330056f25d6636c815cea2b8fc58b
+haproxy/aws-lc-v4.4.0.tar.gz:
+  size: 131283223
+  object_id: 8d3bda8a-1852-4d52-7476-0d56345d5465
+  sha: sha256:7ac07bd1b96128e8d600f2608826d98208149fa0ca1a9e9d6afaed09c0d9f6d9
 haproxy/cmake-4.5.1-linux-x86_64.tar.gz:
   size: 67009694
   object_id: 32c99985-3570-4d87-6f0f-0523eaa523ad
