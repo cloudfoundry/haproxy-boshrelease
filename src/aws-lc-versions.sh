@@ -9,6 +9,6 @@
 # split, the aws-lc/cmake fingerprints only change when a crypto version does,
 # so the director reuses the cached compiled artifact across HAProxy bumps.
 # Maintained automatically by ci/scripts/autobump-dependencies.py — do not edit by hand.
-AWS_LC_VERSION=4.2.0  # https://github.com/aws/aws-lc/archive/refs/tags/v4.2.0.tar.gz
+AWS_LC_VERSION=4.4.0  # https://github.com/aws/aws-lc/archive/refs/tags/v4.4.0.tar.gz
 CMAKE_VERSION=4.5.1  # https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz
 GOLANG_VERSION=1.27.5  # https://go.dev/dl/go1.27.5.linux-amd64.tar.gz
