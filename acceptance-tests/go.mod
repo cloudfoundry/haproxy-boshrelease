@@ -6,7 +6,7 @@ require (
 	github.com/bramvdbogaerde/go-scp v1.6.2
 	github.com/gorilla/websocket v1.5.3
 	github.com/onsi/ginkgo/v2 v2.40.3
-	github.com/onsi/gomega v1.47.5
+	github.com/onsi/gomega v1.47.6
 	github.com/pires/go-proxyproto v0.16.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
